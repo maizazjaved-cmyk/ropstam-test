@@ -1,0 +1,81 @@
+{{ 'curtain-configurator.css' | asset_url | stylesheet_tag }}
+
+<script
+  src="{{ 'curtain-configurator.js' | asset_url }}"
+  defer="defer"
+></script>
+
+<curtain-configurator
+  id="CurtainConfigurator-{{ section.id }}"
+  class="curtain-configurator page-width"
+>
+  <div class="curtain-configurator__grid">
+
+    <div class="curtain-configurator__media">
+      {% if product.featured_image %}
+        {{
+          product.featured_image
+          | image_url: width: 1200
+          | image_tag:
+            loading: 'eager',
+            widths: '400, 600, 800, 1000, 1200'
+        }}
+      {% endif %}
+    </div>
+
+    <div class="curtain-configurator__details">
+
+      <h1>{{ product.title }}</h1>
+
+      <div class="curtain-configurator__price">
+        {{ product.price_min | money }}
+      </div>
+
+      <div class="curtain-configurator__description">
+        {{ product.description }}
+      </div>
+
+      {% assign pricing_rules = product.metafields.custom.curtain_pricing_rules.value %}
+
+      <div class="curtain-configurator__debug">
+
+        <h3>Pricing Rules Test</h3>
+
+        {% for rule in pricing_rules %}
+          <p>
+            Width:
+            {{ rule.min_width.value }} -
+            {{ rule.max_width.value }} cm
+
+            | Panels:
+            {{ rule.panels_required.value }}
+
+            | Base Price:
+            {{ rule.base_price.value }}
+
+            | Drop Tier:
+            {{ rule.price_per_drop_tier.value }}
+          </p>
+        {% else %}
+          <p>No pricing rules found.</p>
+        {% endfor %}
+
+      </div>
+
+    </div>
+
+  </div>
+</curtain-configurator>
+
+{% schema %}
+{
+  "name": "Curtain Configurator",
+  "tag": "section",
+  "settings": [],
+  "presets": [
+    {
+      "name": "Curtain Configurator"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "main": {
+      "type": "curtain-configurator",
+      "settings": {}
+    }
+  },
+  "order": [
+    "main"
+  ]
+}
