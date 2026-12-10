@@ -2,7 +2,38 @@
   "sections": {
     "main": {
       "type": "curtain-configurator",
-      "settings": {}
+      "blocks": {
+        "natural_beige": {
+          "type": "fabric_swatch",
+          "settings": {
+            "variant_value": "Natural Beige",
+            "swatch_color": "#c7b49a"
+          }
+        },
+        "charcoal": {
+          "type": "fabric_swatch",
+          "settings": {
+            "variant_value": "Charcoal",
+            "swatch_color": "#555555"
+          }
+        },
+        "ivory": {
+          "type": "fabric_swatch",
+          "settings": {
+            "variant_value": "Ivory",
+            "swatch_color": "#eee8da"
+          }
+        }
+      },
+      "block_order": [
+        "natural_beige",
+        "charcoal",
+        "ivory"
+      ],
+      "settings": {
+        "subtitle": "Custom made for your home",
+        "bottom_text": "Premium quality fabrics, made to your exact measurements."
+      }
     }
   },
   "order": [

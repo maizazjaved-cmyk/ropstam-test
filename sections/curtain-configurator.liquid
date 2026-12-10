@@ -5,76 +5,357 @@
   defer="defer"
 ></script>
 
+ {% liquid
+  assign pricing_rules = product.metafields.custom.curtain_pricing_rules.value
+
+  assign color_option = product.options_with_values | where: 'name', 'Color' | first
+  assign drop_option = product.options_with_values | where: 'name', 'Drop' | first
+
+  assign min_width = 999999
+  assign max_width = 0
+
+  for rule in pricing_rules
+    if rule.minimum_width.value < min_width
+      assign min_width = rule.minimum_width.value
+    endif
+
+    if rule.maximum_width.value > max_width
+      assign max_width = rule.maximum_width.value
+    endif
+  endfor
+  %}
+
 <curtain-configurator
   id="CurtainConfigurator-{{ section.id }}"
   class="curtain-configurator page-width"
+  data-currency="{{ cart.currency.iso_code | escape }}"
+  data-section-id="{{ section.id }}"
 >
   <div class="curtain-configurator__grid">
 
+    <!-- Product media -->
+
     <div class="curtain-configurator__media">
+
       {% if product.featured_image %}
         {{
           product.featured_image
-          | image_url: width: 1200
+          | image_url: width: 1400
           | image_tag:
             loading: 'eager',
-            widths: '400, 600, 800, 1000, 1200'
+            widths: '400, 600, 800, 1000, 1400',
+            class: 'curtain-configurator__image'
         }}
       {% endif %}
+
     </div>
+
+    <!-- Product information -->
 
     <div class="curtain-configurator__details">
 
-      <h1>{{ product.title }}</h1>
+      {% if section.settings.subtitle != blank %}
+        <p class="curtain-configurator__subtitle">
+          {{ section.settings.subtitle | escape }}
+        </p>
+      {% endif %}
 
-      <div class="curtain-configurator__price">
+      <h1 class="curtain-configurator__title">
+        {{ product.title | escape }}
+      </h1>
+
+      <!-- Dynamic price -->
+
+      <div
+        class="curtain-configurator__price"
+        data-curtain-price
+        aria-live="polite"
+      >
         {{ product.price_min | money }}
       </div>
 
-      <div class="curtain-configurator__description">
+      <div class="curtain-configurator__description rte">
         {{ product.description }}
       </div>
 
-      {% assign pricing_rules = product.metafields.custom.curtain_pricing_rules.value %}
+      <!-- Configurator form -->
 
-      <div class="curtain-configurator__debug">
+      <form class="curtain-configurator__form" data-curtain-form>
 
-        <h3>Pricing Rules Test</h3>
+        <!-- Fabric swatches -->
 
-        {% for rule in pricing_rules %}
-          <p>
-            Width:
-            {{ rule.min_width.value }} -
-            {{ rule.max_width.value }} cm
+        <fieldset class="curtain-configurator__field">
 
-            | Panels:
-            {{ rule.panels_required.value }}
+          <legend class="curtain-configurator__label">
+            Fabric:
+            <span data-selected-fabric>
+              Select fabric
+            </span>
+          </legend>
 
-            | Base Price:
-            {{ rule.base_price.value }}
+          <div class="curtain-configurator__swatches">
 
-            | Drop Tier:
-            {{ rule.price_per_drop_tier.value }}
-          </p>
-        {% else %}
-          <p>No pricing rules found.</p>
-        {% endfor %}
+            {% assign first_swatch = true %}
 
-      </div>
+            {% for block in section.blocks %}
+
+              {% if block.type == 'fabric_swatch' %}
+
+                {% assign fabric_value = block.settings.variant_value %}
+
+                <label
+                  class="curtain-configurator__swatch"
+                  {{ block.shopify_attributes }}
+                >
+
+                  <input
+                    type="radio"
+                    name="fabric-{{ section.id }}"
+                    value="{{ fabric_value | escape }}"
+                    data-fabric-input
+                    {% if first_swatch %}checked{% endif %}
+                    required
+                  >
+
+                  <span
+                    class="curtain-configurator__swatch-visual"
+                    style="background-color: {{ block.settings.swatch_color }};"
+                  >
+
+                    {% if block.settings.swatch_image != blank %}
+                      {{
+                        block.settings.swatch_image
+                        | image_url: width: 120
+                        | image_tag:
+                          loading: 'lazy',
+                          widths: '60, 120'
+                      }}
+                    {% endif %}
+
+                  </span>
+
+                  <span class="visually-hidden">
+                    {{ fabric_value | escape }}
+                  </span>
+
+                </label>
+
+                {% assign first_swatch = false %}
+
+              {% endif %}
+
+            {% endfor %}
+
+          </div>
+
+        </fieldset>
+
+        <!-- Width input -->
+
+        <div class="curtain-configurator__field">
+
+          <label
+            for="CurtainWidth-{{ section.id }}"
+            class="curtain-configurator__label"
+          >
+            Width (cm)
+          </label>
+
+          <input
+            id="CurtainWidth-{{ section.id }}"
+            class="curtain-configurator__input"
+            type="number"
+            name="width"
+            min="{{ min_width }}"
+            max="{{ max_width }}"
+            step="1"
+            value="{{ min_width }}"
+            inputmode="numeric"
+            aria-describedby="CurtainWidthError-{{ section.id }}"
+            data-width-input
+            required
+          >
+
+          <small class="curtain-configurator__help">
+            Enter a width between
+            {{ min_width }} and {{ max_width }} cm.
+          </small>
+
+          <div
+            id="CurtainWidthError-{{ section.id }}"
+            class="curtain-configurator__error"
+            data-width-error
+            aria-live="polite"
+          ></div>
+
+        </div>
+
+        <!-- Drop selection -->
+
+        <div class="curtain-configurator__field">
+
+          <label
+            for="CurtainDrop-{{ section.id }}"
+            class="curtain-configurator__label"
+          >
+            Drop (cm)
+          </label>
+
+          <select
+            id="CurtainDrop-{{ section.id }}"
+            class="curtain-configurator__input"
+            name="drop"
+            data-drop-input
+            required
+          >
+
+            {% for value in drop_option.values %}
+              <option value="{{ value | escape }}">
+                {{ value | escape }} cm
+              </option>
+            {% endfor %}
+
+          </select>
+
+        </div>
+
+        <!-- Add to cart -->
+
+        <button
+          type="submit"
+          class="curtain-configurator__button"
+          data-add-to-cart
+          disabled
+        >
+          <span data-button-label>
+            Add to Cart
+          </span>
+
+          <span data-button-price>
+            {{ product.price_min | money }}
+          </span>
+        </button>
+
+        <div
+          class="curtain-configurator__status"
+          data-form-status
+          role="status"
+          aria-live="polite"
+        ></div>
+
+      </form>
+
+      {% if section.settings.bottom_text != blank %}
+        <div class="curtain-configurator__note">
+          {{ section.settings.bottom_text | escape }}
+        </div>
+      {% endif %}
 
     </div>
 
   </div>
+
+  <!-- Metaobject pricing data -->
+
+<script type="application/json" data-pricing-rules>
+  [
+    {% for rule in pricing_rules %}
+      {
+        "min_width": {{ rule.minimum_width.value | json }},
+        "max_width": {{ rule.maximum_width.value | json }},
+        "panels_required": {{ rule.panels_required.value | json }},
+        "base_price": {{ rule.base_price.value | json }},
+        "price_per_drop_tier": {{ rule.price_per_drop_tier.value | json }}
+      }{% unless forloop.last %},{% endunless %}
+    {% endfor %}
+  ]
+</script>
+
+  <!-- Shopify variant data -->
+
+  <script type="application/json" data-product-variants>
+    [
+      {% for variant in product.variants %}
+        {
+          "id": {{ variant.id | json }},
+          "available": {{ variant.available | json }},
+          "price": {{ variant.price | json }},
+          "options": {{ variant.options | json }}
+        }{% unless forloop.last %},{% endunless %}
+      {% endfor %}
+    ]
+  </script>
+
+  <!-- Product option names -->
+
+  <script type="application/json" data-product-options>
+    {{ product.options | json }}
+  </script>
+ <script type="application/json" data-drop-pricing-tiers>
+    {{ section.settings.drop_pricing_tiers | json }}
+  </script>
 </curtain-configurator>
 
 {% schema %}
 {
   "name": "Curtain Configurator",
   "tag": "section",
-  "settings": [],
+  "settings": [
+    {
+      "type": "textarea",
+      "id": "drop_pricing_tiers",
+      "label": "Drop pricing tiers",
+      "info": "JSON mapping of drop sizes to pricing multipliers.",
+      "default": "{\"150\":0,\"200\":1,\"250\":2}"
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtitle",
+      "default": "Custom made for your home"
+    },
+    {
+      "type": "text",
+      "id": "bottom_text",
+      "label": "Bottom text",
+      "default": "Premium quality fabrics, made to your exact measurements."
+    }
+  ],
+  "blocks": [
+    {
+      "type": "fabric_swatch",
+      "name": "Fabric Swatch",
+      "settings": [
+        {
+          "type": "text",
+          "id": "variant_value",
+          "label": "Variant color value",
+          "info": "Must exactly match the product Color option.",
+          "default": "Natural Beige"
+        },
+        {
+          "type": "color",
+          "id": "swatch_color",
+          "label": "Fabric color",
+          "default": "#c7b49a"
+        },
+        {
+          "type": "image_picker",
+          "id": "swatch_image",
+          "label": "Fabric texture image"
+        }
+      ]
+    }
+  ],
+  "max_blocks": 12,
   "presets": [
     {
-      "name": "Curtain Configurator"
+      "name": "Curtain Configurator",
+      "blocks": [
+        {
+          "type": "fabric_swatch"
+        }
+      ]
     }
   ]
 }

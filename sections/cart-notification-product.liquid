@@ -25,12 +25,20 @@
         </div>
         <dl>
           {%- unless item.product.has_only_default_variant -%}
-            {%- for option in item.options_with_values -%}
-              <div class="product-option">
-                <dt>{{ option.name }}:</dt>
-                <dd>{{ option.value }}</dd>
-              </div>
-            {%- endfor -%}
+             {%- for option in item.options_with_values -%}
+
+                {%- if item.properties['_fabric_panels'] != blank -%}
+                  {%- if option.name == 'Fabric Panels' or option.name == 'Drop' -%}
+                    {%- continue -%}
+                  {%- endif -%}
+                {%- endif -%}
+
+                <div class="product-option">
+                  <dt>{{ option.name }}:</dt>
+                  <dd>{{ option.value }}</dd>
+                </div>
+
+              {%- endfor -%}
           {%- endunless -%}
           {%- for property in item.properties -%}
             {%- assign property_first_char = property.first | slice: 0 -%}
