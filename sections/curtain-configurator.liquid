@@ -11,8 +11,8 @@
   assign color_option = product.options_with_values | where: 'name', 'Color' | first
   assign drop_option = product.options_with_values | where: 'name', 'Drop' | first
 
-  assign min_width = 999999
-  assign max_width = 0
+  assign min_width = 50
+  assign max_width = 360
 
   for rule in pricing_rules
     if rule.minimum_width.value < min_width
